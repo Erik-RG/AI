@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TinyGPT</title>
+<style>
+:root{color-scheme:light dark}
+body{font:16px system-ui,sans-serif;max-width:600px;margin:auto;padding:16px}
+#log p{padding:8px 12px;border:1px solid #8886;border-radius:8px}
+form{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+input{flex:1;min-width:0;padding:8px;font:inherit} button{padding:8px 16px;font:inherit}
+</style>
+<h1>TinyGPT</h1>
+<div id="log"></div>
+<form id="chat"><input id="q" placeholder="Message" required><button>Send</button></form>
+<h3>Teach it</h3>
+<form id="teach"><input id="tq" placeholder="Question" required><input id="ta" placeholder="Answer" required><button>Train</button></form>
+<script>
+const $ = id => document.getElementById(id);
+function add(text){ const p = document.createElement("p"); p.textContent = text; $("log").append(p); return p; }
+async function post(url, data){
+  const r = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)});
+  if(!r.ok) throw new Error();
+  return r.json();
+}
+$("chat").onsubmit = async e => {
+  e.preventDefault(); const q = $("q").value; $("q").value = ""; add("You: " + q);
+  try { add("AI: " + (await post("/chat", {q})).reply); } catch { add("Error: is server.py running?"); }
+};
+$("teach").onsubmit = async e => {
+  e.preventDefault(); const b = e.submitter; b.disabled = true;
+  const s = add("Training… this takes a while.");
+  try { await post("/teach", {q:$("tq").value, a:$("ta").value}); s.textContent = "Learned: " + $("tq").value; e.target.reset(); }
+  catch { s.textContent = "Failed. Keep question and answer short, and check the server."; }
+  b.disabled = false;
+};
+</script>
